@@ -27,7 +27,7 @@ This project uses customer account, service, and billing information to predict 
 1. Load and profile the dataset with Pandas.
 2. Inspect data types, missing values, numerical summaries, class balance, and feature distributions.
 3. Convert `TotalCharges` to numeric and handle its 11 blank entries using the zero-tenure assumption described above.
-4. Separate the input features into 16 categorical features and 3 numerical features. `SeniorCitizen` is treated as a binary categorical feature even though it is stored as an integer.
+4. For model preprocessing, 15 string-based categorical features are encoded using OneHotEncoder, while 4 numerical features (including the binary `SeniorCitizen` column) are standardized using StandardScaler.
 5. Exclude `customerID` from model inputs and use `Churn` as the target.
 
 ## Results
@@ -36,7 +36,35 @@ This project uses customer account, service, and billing information to predict 
 
 - The `tenure` and `MonthlyCharges` histograms show non-uniform distributions. These charts show how each variable is distributed, but they don't tell us whether it is related to churn.
 
-**Model status:** Model training and evaluation are pending. The findings documented so far are based on exploratory data analysis.
+### Baseline Model — Logistic Regression
+
+The first Logistic Regression model achieved the following results on the test set:
+
+| Metric | Score |
+|---|---:|
+| Accuracy | 80.55% |
+| Precision | 65.72% |
+| Recall | 55.88% |
+| F1-score | 60.40% |
+| ROC-AUC | 84.21% |
+| Average Precision | 63.43% |
+
+**Confusion Matrix:**
+
+| Actual / Predicted | No | Yes |
+|---|---:|---:|
+| No | 926 | 109 |
+| Yes | 165 | 209 |
+
+**Key observations:**
+
+- The model correctly identified 209 out of 374 customers who churned, achieving a recall of 55.88%.
+- It missed 165 churned customers (false negatives) and incorrectly flagged 109 retained customers (false positives).
+- Although accuracy reached 80.55%, the model missed 44.12% of actual churners, making recall important for evaluating its usefulness in customer retention.
+- A naive model predicting no churn for every customer would achieve 73.46% accuracy but 0% recall for churn.
+- Average Precision was 0.6343, providing a measure of precision across different recall levels.
+
+The baseline provides a reference point for evaluating future models. Improving churn detection while managing false positives will be an important objective.
 
 ## How to run
 

@@ -1,0 +1,94 @@
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    average_precision_score,
+    confusion_matrix
+)
+
+# Load dataset
+df = pd.read_csv(
+    'data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv'
+)
+
+# Clean TotalCharges
+df['TotalCharges'] = pd.to_numeric(
+    df['TotalCharges'], errors='coerce'
+)
+df['TotalCharges'] = df['TotalCharges'].fillna(0)
+
+# Define target and input features
+y = (df['Churn'] == 'Yes').astype(int)
+X = df.drop(columns=['Churn', 'customerID'])
+
+print("Dataset shape:", df.shape)
+print("Missing TotalCharges:", df['TotalCharges'].isna().sum())
+print("Input features:", X.shape)
+print("Target distribution:")
+print(y.value_counts(normalize=True) * 100)
+
+# Split the dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    stratify=y,
+    random_state=42
+)
+
+# Identify numerical and categorical columns
+numeric_cols = X.select_dtypes(
+    include=['number']
+).columns.tolist()
+
+categorical_cols = X.select_dtypes(
+    include=['str', 'object']
+).columns.tolist()
+
+# Create preprocessing transformer
+preprocessor = ColumnTransformer([
+    ('num', StandardScaler(), numeric_cols),
+    ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_cols)
+])
+
+# Fit on training data and transform both datasets
+X_train_proc = preprocessor.fit_transform(X_train)
+X_test_proc = preprocessor.transform(X_test)
+
+# Verify preprocessing
+print("\nNumerical columns:", len(numeric_cols))
+print("Categorical columns:", len(categorical_cols))
+print("Training shape:", X_train_proc.shape)
+print("Testing shape:", X_test_proc.shape)
+print("Training data type:", type(X_train_proc))
+
+# Train baseline Logistic Regression model
+model = LogisticRegression(max_iter=1000)
+
+model.fit(X_train_proc, y_train)
+
+# Generate predictions
+y_pred = model.predict(X_test_proc)
+y_proba = model.predict_proba(X_test_proc)[:, 1]
+
+# Evaluate baseline model
+print("\nBaseline Model Results")
+
+print(f"Accuracy:          {accuracy_score(y_test, y_pred):.4f}")
+print(f"Precision:         {precision_score(y_test, y_pred):.4f}")
+print(f"Recall:            {recall_score(y_test, y_pred):.4f}")
+print(f"F1-score:          {f1_score(y_test, y_pred):.4f}")
+print(f"ROC-AUC:           {roc_auc_score(y_test, y_proba):.4f}")
+print(f"Average Precision: {average_precision_score(y_test, y_proba):.4f}")
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred, labels=[0, 1]))

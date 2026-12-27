@@ -19,6 +19,8 @@ This project uses customer account, service, and billing information to predict 
 - Churn rates are 42.7% for month-to-month contracts, 11.3% for one-year contracts, and 2.8% for two-year contracts, showing a strong association between contract type and retention.
 - The overall IQR check detected zero outliers in `tenure`, `MonthlyCharges`, and `TotalCharges`, so customer records were retained rather than discarded.
 - `tenure` and `TotalCharges` have a strong positive correlation of 0.8262, which may make individual Logistic Regression coefficients harder to interpret.
+- The Mann-Whitney U test found a difference in MonthlyCharges distributions between churned and retained customers (p = 3.312e-54); churned customers had a higher median charge of 79.65 compared with 64.425 for retained customers.
+- The Mann-Whitney U test also found a difference in tenure distributions (p = 2.420e-208); churned customers had a median tenure of 10 months compared with 38 months for retained customers, highlighting early churn as a retention concern.
 
 ## Approach
 

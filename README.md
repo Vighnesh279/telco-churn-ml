@@ -14,7 +14,7 @@ This project uses customer account, service, and billing information to predict 
 ## EDA Observations
 
 - The dataset is imbalanced: 26.54% of customers churned and 73.46% stayed, so accuracy alone may hide poor detection of churners.
-- `tenure` has the strongest numerical correlation with churn (-0.3522), followed by `TotalCharges` (-0.1983) and `MonthlyCharges` (+0.1934), making tenure the strongest linear signal among the numerical features examined.
+- Among the numerical features, `tenure` has the strongest absolute correlation with churn (-0.3522), followed by `TotalCharges` (-0.1983) and `MonthlyCharges` (+0.1934).
 - Churn reaches 54.3% among customers with less than 6 months of tenure, compared with 31.9% for 6–24 months and 14.0% for over 24 months, highlighting early customer retention as an important concern.
 - Churn rates are 42.7% for month-to-month contracts, 11.3% for one-year contracts, and 2.8% for two-year contracts, showing a strong association between contract type and retention.
 - The overall IQR check detected zero outliers in `tenure`, `MonthlyCharges`, and `TotalCharges`, so customer records were retained rather than discarded.

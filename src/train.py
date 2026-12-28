@@ -1,4 +1,5 @@
 import pandas as pd
+import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
@@ -12,6 +13,8 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
     average_precision_score,
+    ConfusionMatrixDisplay,
+    classification_report,
     confusion_matrix
 )
 
@@ -90,5 +93,26 @@ print(f"F1-score:          {f1_score(y_test, y_pred):.4f}")
 print(f"ROC-AUC:           {roc_auc_score(y_test, y_proba):.4f}")
 print(f"Average Precision: {average_precision_score(y_test, y_proba):.4f}")
 
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred, labels=[0, 1]))
+# Confusion matrix visualization
+cm = confusion_matrix(y_test, y_pred, labels=[0, 1])
+
+disp = ConfusionMatrixDisplay(
+    confusion_matrix=cm,
+    display_labels=['Stay', 'Churn']
+)
+
+disp.plot(cmap='Blues', values_format='d')
+plt.title('Confusion Matrix — Logistic Regression')
+plt.show()
+
+# Classification report
+print("\nClassification Report:")
+
+print(
+    classification_report(
+        y_test,
+        y_pred,
+        labels=[0, 1],
+        target_names=['Stay', 'Churn']
+    )
+)

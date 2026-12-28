@@ -43,11 +43,18 @@ The first Logistic Regression model achieved the following results on the test s
 | Metric | Score |
 |---|---:|
 | Accuracy | 80.55% |
-| Precision | 65.72% |
-| Recall | 55.88% |
-| F1-score | 60.40% |
+| Precision (Churn) | 65.72% |
+| Recall (Churn) | 55.88% |
+| F1-score (Churn) | 60.40% |
 | ROC-AUC | 84.21% |
 | Average Precision | 63.43% |
+
+**Classification Report:**
+
+| Class | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Stay | 85% | 89% | 87% | 1,035 |
+| Churn | 66% | 56% | 60% | 374 |
 
 **Confusion Matrix:**
 
@@ -60,9 +67,10 @@ The first Logistic Regression model achieved the following results on the test s
 
 - The model correctly identified 209 out of 374 customers who churned, achieving a recall of 55.88%.
 - It missed 165 churned customers (false negatives) and incorrectly flagged 109 retained customers (false positives).
-- Although accuracy reached 80.55%, the model missed 44.12% of actual churners, making recall important for evaluating its usefulness in customer retention.
+- Although accuracy reached 80.55%, the model missed 44.12% of actual churners, making recall particularly important for customer retention.
 - A naive model predicting no churn for every customer would achieve 73.46% accuracy but 0% recall for churn.
-- Average Precision was 0.6343, providing a measure of precision across different recall levels.
+- ROC-AUC of 0.8421 indicates that the model can rank churners above non-churners across different classification thresholds.
+- Average Precision of 0.6343 summarizes precision across recall levels and remains the primary evaluation metric for this imbalanced dataset.
 
 The baseline provides a reference point for evaluating future models. Improving churn detection while managing false positives will be an important objective.
 

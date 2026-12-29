@@ -1,10 +1,12 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
 
 from sklearn.metrics import (
     accuracy_score,
@@ -116,3 +118,65 @@ print(
         target_names=['Stay', 'Churn']
     )
 )
+
+# Random Forest with class_weight to handle imbalance
+rf = RandomForestClassifier(
+    n_estimators=100,
+    class_weight='balanced',
+    random_state=42,
+    n_jobs=-1
+)
+
+# Train the model
+rf.fit(X_train_proc, y_train)
+
+# Generate predictions
+y_pred_rf = rf.predict(X_test_proc)
+y_proba_rf = rf.predict_proba(X_test_proc)[:, 1]
+
+# Evaluate Random Forest
+print("\n--- Random Forest ---")
+
+print(f"Accuracy:          {accuracy_score(y_test, y_pred_rf):.4f}")
+print(f"Precision:         {precision_score(y_test, y_pred_rf):.4f}")
+print(f"Recall:            {recall_score(y_test, y_pred_rf):.4f}")
+print(f"F1-score:          {f1_score(y_test, y_pred_rf):.4f}")
+print(f"ROC-AUC:           {roc_auc_score(y_test, y_proba_rf):.4f}")
+print(f"Average Precision: {average_precision_score(y_test, y_proba_rf):.4f}")
+
+# Random Forest Pipeline for cross-validation
+rf_pipeline = Pipeline([
+    ('preprocessor', preprocessor),
+    ('classifier', RandomForestClassifier(
+        n_estimators=100,
+        class_weight='balanced',
+        random_state=42,
+        n_jobs=-1
+    ))
+])
+
+# Five-fold cross-validation
+cv_scores = cross_val_score(
+    rf_pipeline,
+    X_train,
+    y_train,
+    cv=5,
+    scoring='roc_auc'
+)
+
+print("\n--- Random Forest Cross-Validation ---")
+print(f"Mean ROC-AUC: {cv_scores.mean():.4f}")
+print(f"Standard deviation: {cv_scores.std():.4f}")
+print(f"Per-fold scores: {[round(s, 4) for s in cv_scores]}")
+
+# Random Forest feature importance
+feature_importance = pd.Series(
+    rf.feature_importances_,
+    index=preprocessor.get_feature_names_out()
+).sort_values(ascending=False)
+
+print("\nTop 10 Random Forest Features:")
+print(feature_importance.head(10))
+
+print("\nTop 5 Random Forest Features:")
+print(feature_importance.head(5))

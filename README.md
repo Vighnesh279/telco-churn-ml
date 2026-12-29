@@ -17,7 +17,7 @@ This project uses customer account, service, and billing information to predict 
 - Among the numerical features, `tenure` has the strongest absolute correlation with churn (-0.3522), followed by `TotalCharges` (-0.1983) and `MonthlyCharges` (+0.1934).
 - Churn reaches 54.3% among customers with less than 6 months of tenure, compared with 31.9% for 6–24 months and 14.0% for over 24 months, highlighting early customer retention as an important concern.
 - Churn rates are 42.7% for month-to-month contracts, 11.3% for one-year contracts, and 2.8% for two-year contracts, showing a strong association between contract type and retention.
-- The overall IQR check detected zero outliers in `tenure`, `MonthlyCharges`, and `TotalCharges`, so customer records were retained rather than discarded.
+- Applying IQR bounds to the full dataset detected zero outliers in `tenure`, `MonthlyCharges`, and `TotalCharges`. Although the churn-group boxplots showed some unusual observations, no records were removed.
 - `tenure` and `TotalCharges` have a strong positive correlation of 0.8262, which may make individual Logistic Regression coefficients harder to interpret.
 - The Mann-Whitney U test found a difference in MonthlyCharges distributions between churned and retained customers (p = 3.312e-54); churned customers had a higher median charge of 79.65 compared with 64.425 for retained customers.
 - The Mann-Whitney U test also found a difference in tenure distributions (p = 2.420e-208); churned customers had a median tenure of 10 months compared with 38 months for retained customers, highlighting early churn as a retention concern.
@@ -29,6 +29,9 @@ This project uses customer account, service, and billing information to predict 
 3. Convert `TotalCharges` to numeric and handle its 11 blank entries using the zero-tenure assumption described above.
 4. For model preprocessing, 15 string-based categorical features are encoded using OneHotEncoder, while 4 numerical features (including the binary `SeniorCitizen` column) are standardized using StandardScaler.
 5. Exclude `customerID` from model inputs and use `Churn` as the target.
+6. Split the data into training and test sets using an 80/20 stratified split, with `random_state=42`, to preserve the target class distribution.
+7. Train and evaluate Logistic Regression and Random Forest models using classification metrics suited to the imbalanced target.
+8. Evaluate Random Forest using five-fold cross-validation with ROC-AUC as the scoring metric.
 
 ## Results
 
@@ -58,10 +61,12 @@ The first Logistic Regression model achieved the following results on the test s
 
 **Confusion Matrix:**
 
-| Actual / Predicted | No | Yes |
+| Actual / Predicted | Stay | Churn |
 |---|---:|---:|
-| No | 926 | 109 |
-| Yes | 165 | 209 |
+| Stay | 926 | 109 |
+| Churn | 165 | 209 |
+
+![Confusion Matrix — Logistic Regression](images/confusion_matrix_logistic_regression.png)
 
 **Key observations:**
 
@@ -73,6 +78,43 @@ The first Logistic Regression model achieved the following results on the test s
 - Average Precision of 0.6343 summarizes precision across recall levels and remains the primary evaluation metric for this imbalanced dataset.
 
 The baseline provides a reference point for evaluating future models. Improving churn detection while managing false positives will be an important objective.
+
+### Random Forest — Model Comparison
+
+The Random Forest model was trained using 100 trees and `class_weight='balanced'`.
+
+| Metric | Logistic Regression | Random Forest |
+|---|---:|---:|
+| Accuracy | 80.55% | 77.00% |
+| Precision (Churn) | 65.72% | 55.92% |
+| Recall (Churn) | 55.88% | 63.10% |
+| F1-score (Churn) | 60.40% | 59.30% |
+| ROC-AUC | 84.21% | 82.13% |
+| Average Precision | 63.43% | 60.34% |
+
+**Cross-validation:**
+
+Using five-fold cross-validation on the training set, Random Forest achieved a mean ROC-AUC of 0.8232 with a standard deviation of 0.0110. Preprocessing was included in the cross-validation pipeline so that it was fitted separately within each fold.
+
+**Key observations:**
+
+- Random Forest achieved higher churn recall (63.10%) than Logistic Regression (55.88%), identifying more actual churners at the default threshold.
+- Class weighting improved Random Forest churn recall from 48.66% without weighting to 63.10% with `class_weight='balanced'`.
+- Random Forest achieved lower Average Precision (60.34%) than Logistic Regression (63.43%), so Logistic Regression currently performs better according to the project's primary evaluation metric.
+- The five-fold cross-validation standard deviation of 0.0110 indicates relatively consistent ROC-AUC performance across the folds.
+- Random Forest provides a useful alternative because of its higher churn recall, although this comes with lower precision and more false alarms.
+
+**Top five Random Forest features by importance:**
+
+| Feature | Importance |
+|---|---:|
+| TotalCharges | 0.1424 |
+| tenure | 0.1309 |
+| MonthlyCharges | 0.1226 |
+| Contract_Month-to-month | 0.0638 |
+| OnlineSecurity_No | 0.0381 |
+
+Feature importance indicates how much each feature contributes to impurity reduction in the trees; it does not establish causation or the direction of its relationship with churn. Correlated features such as `tenure` and `TotalCharges` should be interpreted together.
 
 ## How to run
 
@@ -125,3 +167,11 @@ jupyter notebook 01_eda.ipynb
 ```
 
 Run the notebook cells in order.
+
+### 6. Train and evaluate the models
+
+Open a new terminal at the repository root (or return to the root directory using `cd ..`), then run:
+
+```bash
+python src/train.py
+```

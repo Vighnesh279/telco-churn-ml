@@ -27,9 +27,9 @@ This project uses customer account, service, and billing information to predict 
 1. Load and profile the dataset with Pandas.
 2. Inspect data types, missing values, numerical summaries, class balance, and feature distributions.
 3. Convert `TotalCharges` to numeric and handle its 11 blank entries using the zero-tenure assumption described above.
-4. For model preprocessing, 15 string-based categorical features are encoded using OneHotEncoder, while 4 numerical features (including the binary `SeniorCitizen` column) are standardized using StandardScaler.
-5. Exclude `customerID` from model inputs and use `Churn` as the target.
-6. Split the data into training and test sets using an 80/20 stratified split, with `random_state=42`, to preserve the target class distribution.
+4. Exclude `customerID` from model inputs and use `Churn` as the target.
+5. Split the data into training and test sets using an 80/20 stratified split, with `random_state=42`.
+6. Encode the 15 string-based categorical features using OneHotEncoder and standardize the 4 numerical features using StandardScaler. Fit preprocessing on training data and transform the test data.
 7. Train and evaluate Logistic Regression and Random Forest models using classification metrics suited to the imbalanced target.
 8. Evaluate Random Forest using five-fold cross-validation with ROC-AUC as the scoring metric.
 
@@ -79,18 +79,9 @@ The first Logistic Regression model achieved the following results on the test s
 
 The baseline provides a reference point for evaluating future models. Improving churn detection while managing false positives will be an important objective.
 
-### Random Forest — Model Comparison
+### Random Forest Results
 
 The Random Forest model was trained using 100 trees and `class_weight='balanced'`.
-
-| Metric | Logistic Regression | Random Forest |
-|---|---:|---:|
-| Accuracy | 80.55% | 77.00% |
-| Precision (Churn) | 65.72% | 55.92% |
-| Recall (Churn) | 55.88% | 63.10% |
-| F1-score (Churn) | 60.40% | 59.30% |
-| ROC-AUC | 84.21% | 82.13% |
-| Average Precision | 63.43% | 60.34% |
 
 **Cross-validation:**
 
@@ -115,6 +106,23 @@ Using five-fold cross-validation on the training set, Random Forest achieved a m
 | OnlineSecurity_No | 0.0381 |
 
 Feature importance indicates how much each feature contributes to impurity reduction in the trees; it does not establish causation or the direction of its relationship with churn. Correlated features such as `tenure` and `TotalCharges` should be interpreted together.
+
+## Model Comparison
+
+| Model | Accuracy | Precision (Churn) | Recall (Churn) | F1 (Churn) | ROC-AUC | CV ROC-AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 80.55% | 65.72% | 55.88% | 60.40% | 84.21% | — |
+| Random Forest (balanced) | 77.00% | 55.92% | 63.10% | 59.30% | 82.13% | 0.8232 ± 0.0110 |
+
+**Chosen model (provisional):** Random Forest for a retention-focused strategy because it identifies approximately 27 more churners among the 374 actual churners in the test set than Logistic Regression. However, its lower precision means more retained customers may receive unnecessary retention offers. The final production choice should depend on whether the benefit of detecting those additional churners justifies the extra offers.
+
+**Interpretation:**
+
+- Random Forest improves churn recall but sacrifices precision, so it may generate more false alarms. Logistic Regression has higher Average Precision (63.43% vs. 60.34%) and ROC-AUC (84.21% vs. 82.13%).
+- Random Forest's cross-validation standard deviation of 0.0110 indicates relatively consistent ROC-AUC across five training folds.
+- Logistic Regression is preferable when precision matters more, such as when retention offers are expensive.
+
+**Next step:** Tune the Random Forest classification threshold using the precision-recall curve and the business costs of false negatives and false positives.
 
 ## How to run
 

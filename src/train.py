@@ -7,6 +7,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from sklearn.metrics import (
     accuracy_score,
@@ -15,6 +16,7 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
     average_precision_score,
+    precision_recall_curve,
     ConfusionMatrixDisplay,
     classification_report,
     confusion_matrix
@@ -186,3 +188,132 @@ print(feature_importance.head(10))
 
 print("\nTop 5 Random Forest Features:")
 print(feature_importance.head(5))
+
+# PR curve — Random Forest
+precision, recall, _ = precision_recall_curve(y_test, y_proba_rf)
+
+plt.figure(figsize=(8, 6))
+plt.plot(recall, precision, label='Random Forest')
+plt.xlabel('Recall')
+plt.ylabel('Precision')
+plt.title('Precision-Recall Curve — Random Forest')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+thresholds = [i / 100 for i in range(10, 91, 5)]
+
+def threshold_sweep(name, y_true, probabilities):
+    results = []
+
+    print(f"\n--- {name} ---")
+    print("Threshold | Precision | Recall | F1")
+
+    for threshold in thresholds:
+        predictions = (probabilities >= threshold).astype(int)
+
+        p = precision_score(y_true, predictions, zero_division=0)
+        r = recall_score(y_true, predictions, zero_division=0)
+        f = f1_score(y_true, predictions, zero_division=0)
+
+        results.append((threshold, p, r, f))
+        print(f"{threshold:.2f}      | {p:.4f}    | {r:.4f} | {f:.4f}")
+
+    best = max(results, key=lambda row: row[3])
+    eligible = [row for row in results if row[2] >= 0.80]
+
+    print(f"Best F1 threshold: {best[0]:.2f}")
+
+    if eligible:
+        print(f"Lowest threshold with >=80% recall: {min(eligible, key=lambda row: row[0])[0]:.2f}")
+        print(f"Highest threshold with >=80% recall: {max(eligible, key=lambda row: row[0])[0]:.2f}")
+    else:
+        print("No threshold in the sweep achieved 80% recall.")
+
+    print(f"Average Precision: {average_precision_score(y_true, probabilities):.4f}")
+    return results
+
+rf_results = threshold_sweep(
+    "Random Forest (test-set diagnostic only)",
+    y_test,
+    y_proba_rf
+)
+
+lr_results = threshold_sweep(
+    "Logistic Regression (test-set diagnostic only)",
+    y_test,
+    y_proba
+)
+
+# Threshold selection using out-of-fold training predictions
+threshold_cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+# Logistic Regression pipeline
+lr_pipeline = Pipeline([
+    ('preprocessor', preprocessor),
+    ('classifier', LogisticRegression(max_iter=1000))
+])
+
+# Generate out-of-fold probabilities
+lr_oof_proba = cross_val_predict(
+    lr_pipeline,
+    X_train,
+    y_train,
+    cv=threshold_cv,
+    method='predict_proba'
+)[:, 1]
+
+rf_oof_proba = cross_val_predict(
+    rf_pipeline,
+    X_train,
+    y_train,
+    cv=threshold_cv,
+    method='predict_proba'
+)[:, 1]
+
+# Select thresholds using training out-of-fold predictions
+lr_oof_results = threshold_sweep(
+    "Logistic Regression OOF",
+    y_train,
+    lr_oof_proba
+)
+
+rf_oof_results = threshold_sweep(
+    "Random Forest OOF",
+    y_train,
+    rf_oof_proba
+)
+
+# Evaluate OOF-selected thresholds on the held-out test split
+
+selected_thresholds = {
+    'Logistic Regression': (0.25, y_proba),
+    'Random Forest': (0.30, y_proba_rf)
+}
+
+test_results = []
+
+for name, (threshold, probabilities) in selected_thresholds.items():
+
+    predictions = (probabilities >= threshold).astype(int)
+
+    tn, fp, fn, tp = confusion_matrix(
+        y_test, predictions, labels=[0, 1]
+    ).ravel()
+
+    test_results.append({
+        'Model': name,
+        'Threshold': threshold,
+        'Precision': precision_score(y_test, predictions),
+        'Recall': recall_score(y_test, predictions),
+        'F1': f1_score(y_test, predictions),
+        'False Positives': fp,
+        'False Negatives': fn
+    })
+
+print("\n--- Selected Thresholds: Test-Set Evaluation ---")
+print(pd.DataFrame(test_results).to_string(index=False))

@@ -106,12 +106,25 @@ Feature importance indicates how much each feature contributes to impurity reduc
 
 ## Model Comparison
 
+**Threshold tuning results (thresholds selected using five-fold out-of-fold training predictions):**
+
+| Model | Selected Threshold | Test Precision | Test Recall | Test F1 | False Positives | False Negatives |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.25 | 49.75% | 81.02% | 61.65% | 306 | 71 |
+| Random Forest | 0.30 | 46.52% | 83.96% | 59.87% | 361 | 60 |
+
+**Default-threshold comparison (0.50):**
+
 | Model | Accuracy | Precision (Churn) | Recall (Churn) | F1 (Churn) | ROC-AUC | Average Precision | CV ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Logistic Regression | 80.55% | 65.72% | 55.88% | 60.40% | 84.21% | 63.43% | — |
 | Random Forest (balanced) | 77.00% | 55.92% | 63.10% | 59.30% | 82.13% | 60.34% | 0.8232 ± 0.0110 |
 
-**Chosen model (provisional, retention-first):** Random Forest is retained as a candidate when missing actual churners is more costly than making unnecessary retention offers. Its churn recall of 63.10% is higher than Logistic Regression's 55.88%, identifying approximately 27 more actual churners in the test set. However, this is a business-cost choice, not a win on the primary evaluation metric: Logistic Regression achieves higher Average Precision (63.43% vs. 60.34%). Final production selection requires threshold tuning and an assessment of the costs of false negatives and false positives.
+**Chosen model: Logistic Regression (threshold 0.25).** It achieves higher Average Precision (0.6343 vs. 0.6034) and better precision and F1 at the selected recall-focused operating points. Random Forest at threshold 0.30 identifies 11 additional churners on the test set, but generates 55 additional false positives, making it an alternative when maximizing churn detection justifies more retention offers.
+
+**Threshold selection methodology:** Final thresholds were selected using five-fold out-of-fold predictions on the training set, choosing the highest threshold achieving at least 80% churn recall. The selected thresholds were then evaluated on the held-out test split. An earlier test-set threshold sweep was used for exploratory analysis, not for selecting the final thresholds.
+
+**Recommended operating point:** Logistic Regression at threshold 0.25, selected using out-of-fold training predictions. On the held-out test split, it achieved 81.02% recall and 49.75% precision.
 
 **Interpretation:**
 
@@ -119,7 +132,7 @@ Feature importance indicates how much each feature contributes to impurity reduc
 - Random Forest's cross-validation standard deviation of 0.0110 indicates relatively consistent ROC-AUC across five training folds.
 - Logistic Regression is preferable when precision matters more, such as when retention offers are expensive.
 
-**Next step:** Tune the Random Forest classification threshold using the precision-recall curve and the business costs of false negatives and false positives.
+**Next step:** Estimate the financial cost of Random Forest's 55 additional false positives against the benefit of identifying 11 additional churners, and determine whether the recall improvement justifies the extra retention offers.
 
 ## How to run
 

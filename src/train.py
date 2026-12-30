@@ -29,14 +29,20 @@ df = pd.read_csv(
 df['TotalCharges'] = pd.to_numeric(
     df['TotalCharges'], errors='coerce'
 )
+
+missing_total_charges = df['TotalCharges'].isna().sum()
+
 df['TotalCharges'] = df['TotalCharges'].fillna(0)
+
+print(
+    f"Filled {missing_total_charges} missing TotalCharges values with 0."
+)
 
 # Define target and input features
 y = (df['Churn'] == 'Yes').astype(int)
 X = df.drop(columns=['Churn', 'customerID'])
 
 print("Dataset shape:", df.shape)
-print("Missing TotalCharges:", df['TotalCharges'].isna().sum())
 print("Input features:", X.shape)
 print("Target distribution:")
 print(y.value_counts(normalize=True) * 100)

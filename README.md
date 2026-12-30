@@ -35,10 +35,6 @@ This project uses customer account, service, and billing information to predict 
 
 ## Results
 
-### Exploratory data analysis
-
-- The `tenure` and `MonthlyCharges` histograms show non-uniform distributions. These charts show how each variable is distributed, but they don't tell us whether it is related to churn.
-
 ### Baseline Model — Logistic Regression
 
 The first Logistic Regression model achieved the following results on the test set:
@@ -109,12 +105,12 @@ Feature importance indicates how much each feature contributes to impurity reduc
 
 ## Model Comparison
 
-| Model | Accuracy | Precision (Churn) | Recall (Churn) | F1 (Churn) | ROC-AUC | CV ROC-AUC |
-|---|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 80.55% | 65.72% | 55.88% | 60.40% | 84.21% | — |
-| Random Forest (balanced) | 77.00% | 55.92% | 63.10% | 59.30% | 82.13% | 0.8232 ± 0.0110 |
+| Model | Accuracy | Precision (Churn) | Recall (Churn) | F1 (Churn) | ROC-AUC | Average Precision | CV ROC-AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 80.55% | 65.72% | 55.88% | 60.40% | 84.21% | 63.43% | — |
+| Random Forest (balanced) | 77.00% | 55.92% | 63.10% | 59.30% | 82.13% | 60.34% | 0.8232 ± 0.0110 |
 
-**Chosen model (provisional):** Random Forest for a retention-focused strategy because it identifies approximately 27 more churners among the 374 actual churners in the test set than Logistic Regression. However, its lower precision means more retained customers may receive unnecessary retention offers. The final production choice should depend on whether the benefit of detecting those additional churners justifies the extra offers.
+**Chosen model (provisional, retention-first):** Random Forest is retained as a candidate when missing actual churners is more costly than making unnecessary retention offers. Its churn recall of 63.10% is higher than Logistic Regression's 55.88%, identifying approximately 27 more actual churners in the test set. However, this is a business-cost choice, not a win on the primary evaluation metric: Logistic Regression achieves higher Average Precision (63.43% vs. 60.34%). Final production selection requires threshold tuning and an assessment of the costs of false negatives and false positives.
 
 **Interpretation:**
 

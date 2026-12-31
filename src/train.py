@@ -1,5 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import joblib
+from pathlib import Path
 
 from sklearn.model_selection import (
     train_test_split,
@@ -21,7 +23,10 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
-from pipeline import build_lr_pipeline, build_rf_pipeline
+from src.pipeline import build_lr_pipeline, build_rf_pipeline
+
+images_dir = Path(__file__).resolve().parents[1] / "images"
+images_dir.mkdir(parents=True, exist_ok=True)
 
 # Load dataset
 df = pd.read_csv(
@@ -99,6 +104,11 @@ disp = ConfusionMatrixDisplay(
 
 disp.plot(cmap='Blues', values_format='d')
 plt.title('Confusion Matrix — Logistic Regression')
+plt.savefig(
+    images_dir / "confusion_matrix_logistic_regression.png",
+    dpi=150,
+    bbox_inches="tight"
+)
 plt.show()
 
 # Classification report
@@ -168,6 +178,11 @@ plt.ylabel('Precision')
 plt.title('Precision-Recall Curve — Random Forest')
 plt.legend()
 plt.grid(alpha=0.3)
+plt.savefig(
+    images_dir / "precision_recall_curve_random_forest.png",
+    dpi=150,
+    bbox_inches="tight"
+)
 plt.show()
 
 thresholds = [i / 100 for i in range(10, 91, 5)]
@@ -280,3 +295,18 @@ for name, (threshold, probabilities) in selected_thresholds.items():
 
 print("\n--- Selected Thresholds: Test-Set Evaluation ---")
 print(pd.DataFrame(test_results).to_string(index=False))
+
+# Save selected Logistic Regression pipeline for deployment
+model_dir = Path(__file__).resolve().parents[1] / "models"
+model_dir.mkdir(parents=True, exist_ok=True)
+
+model_artifact = {
+    "pipeline": lr_pipeline,
+    "threshold": selected_thresholds["Logistic Regression"][0],
+}
+
+model_path = model_dir / "pipeline.pkl"
+
+joblib.dump(model_artifact, model_path)
+
+print(f"\nSaved model artifact to: {model_path}")

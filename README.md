@@ -105,6 +105,10 @@ Using five-fold cross-validation on the training set, Random Forest achieved a m
 
 Feature importance indicates how much each feature contributes to impurity reduction in the trees; it does not establish causation or the direction of its relationship with churn. Correlated features such as `tenure` and `TotalCharges` should be interpreted together.
 
+**Precision-Recall Curve:**
+
+![Precision-Recall Curve — Random Forest](images/precision_recall_curve_random_forest.png)
+
 ## Model Comparison
 
 **Threshold tuning results (thresholds selected using five-fold out-of-fold training predictions):**
@@ -192,7 +196,7 @@ Run the notebook cells in order.
 Open a new terminal at the repository root (or return to the root directory using `cd ..`), then run:
 
 ```bash
-python src/train.py
+python -m src.train
 ```
 
 ## Testing

@@ -1,13 +1,12 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split, cross_val_score
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.compose import ColumnTransformer
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.pipeline import Pipeline
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import (
+    train_test_split,
+    cross_val_score,
+    StratifiedKFold,
+    cross_val_predict
+)
 
 from sklearn.metrics import (
     accuracy_score,
@@ -21,6 +20,8 @@ from sklearn.metrics import (
     classification_report,
     confusion_matrix
 )
+
+from pipeline import build_lr_pipeline, build_rf_pipeline
 
 # Load dataset
 df = pd.read_csv(
@@ -67,33 +68,18 @@ categorical_cols = X.select_dtypes(
     include=['str', 'object']
 ).columns.tolist()
 
-# Create preprocessing transformer
-preprocessor = ColumnTransformer([
-    ('num', StandardScaler(), numeric_cols),
-    ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_cols)
-])
+# Build reusable model pipelines
+lr_pipeline = build_lr_pipeline(numeric_cols, categorical_cols)
+rf_pipeline = build_rf_pipeline(numeric_cols, categorical_cols)
 
-# Fit on training data and transform both datasets
-X_train_proc = preprocessor.fit_transform(X_train)
-X_test_proc = preprocessor.transform(X_test)
+# Train Logistic Regression on raw training data
+lr_pipeline.fit(X_train, y_train)
 
-# Verify preprocessing
-print("\nNumerical columns:", len(numeric_cols))
-print("Categorical columns:", len(categorical_cols))
-print("Training shape:", X_train_proc.shape)
-print("Testing shape:", X_test_proc.shape)
-print("Training data type:", type(X_train_proc))
+# Generate Logistic Regression predictions
+y_pred = lr_pipeline.predict(X_test)
+y_proba = lr_pipeline.predict_proba(X_test)[:, 1]
 
-# Train baseline Logistic Regression model
-model = LogisticRegression(max_iter=1000)
-
-model.fit(X_train_proc, y_train)
-
-# Generate predictions
-y_pred = model.predict(X_test_proc)
-y_proba = model.predict_proba(X_test_proc)[:, 1]
-
-# Evaluate baseline model
+# Evaluate Logistic Regression
 print("\nBaseline Model Results")
 
 print(f"Accuracy:          {accuracy_score(y_test, y_pred):.4f}")
@@ -127,41 +113,21 @@ print(
     )
 )
 
-# Random Forest with class_weight to handle imbalance
-rf = RandomForestClassifier(
-    n_estimators=100,
-    class_weight='balanced',
-    random_state=42,
-    n_jobs=-1
-)
+# Train Random Forest on raw training data
+rf_pipeline.fit(X_train, y_train)
 
-# Train the model
-rf.fit(X_train_proc, y_train)
-
-# Generate predictions
-y_pred_rf = rf.predict(X_test_proc)
-y_proba_rf = rf.predict_proba(X_test_proc)[:, 1]
+# Generate Random Forest predictions
+y_pred_rf = rf_pipeline.predict(X_test)
+y_proba_rf = rf_pipeline.predict_proba(X_test)[:, 1]
 
 # Evaluate Random Forest
 print("\n--- Random Forest ---")
-
 print(f"Accuracy:          {accuracy_score(y_test, y_pred_rf):.4f}")
 print(f"Precision:         {precision_score(y_test, y_pred_rf):.4f}")
 print(f"Recall:            {recall_score(y_test, y_pred_rf):.4f}")
 print(f"F1-score:          {f1_score(y_test, y_pred_rf):.4f}")
 print(f"ROC-AUC:           {roc_auc_score(y_test, y_proba_rf):.4f}")
 print(f"Average Precision: {average_precision_score(y_test, y_proba_rf):.4f}")
-
-# Random Forest Pipeline for cross-validation
-rf_pipeline = Pipeline([
-    ('preprocessor', preprocessor),
-    ('classifier', RandomForestClassifier(
-        n_estimators=100,
-        class_weight='balanced',
-        random_state=42,
-        n_jobs=-1
-    ))
-])
 
 # Five-fold cross-validation
 cv_scores = cross_val_score(
@@ -178,9 +144,12 @@ print(f"Standard deviation: {cv_scores.std():.4f}")
 print(f"Per-fold scores: {[round(s, 4) for s in cv_scores]}")
 
 # Random Forest feature importance
+rf_model = rf_pipeline.named_steps['classifier']
+fitted_preprocessor = rf_pipeline.named_steps['preprocessor']
+
 feature_importance = pd.Series(
-    rf.feature_importances_,
-    index=preprocessor.get_feature_names_out()
+    rf_model.feature_importances_,
+    index=fitted_preprocessor.get_feature_names_out()
 ).sort_values(ascending=False)
 
 print("\nTop 10 Random Forest Features:")
@@ -251,12 +220,6 @@ threshold_cv = StratifiedKFold(
     shuffle=True,
     random_state=42
 )
-
-# Logistic Regression pipeline
-lr_pipeline = Pipeline([
-    ('preprocessor', preprocessor),
-    ('classifier', LogisticRegression(max_iter=1000))
-])
 
 # Generate out-of-fold probabilities
 lr_oof_proba = cross_val_predict(

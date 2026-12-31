@@ -1,4 +1,5 @@
-﻿# Telco Customer Churn Prediction
+﻿[![CI](https://github.com/Vighnesh279/telco-churn-ml/actions/workflows/ci.yml/badge.svg)](https://github.com/Vighnesh279/telco-churn-ml/actions/workflows/ci.yml)
+# Telco Customer Churn Prediction
 
 This project uses customer account, service, and billing information to predict whether a telecom customer is likely to leave the company.
 

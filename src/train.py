@@ -2,6 +2,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import joblib
 from pathlib import Path
+import json
 
 from sklearn.model_selection import (
     train_test_split,
@@ -300,13 +301,19 @@ print(pd.DataFrame(test_results).to_string(index=False))
 model_dir = Path(__file__).resolve().parents[1] / "models"
 model_dir.mkdir(parents=True, exist_ok=True)
 
-model_artifact = {
-    "pipeline": lr_pipeline,
-    "threshold": selected_thresholds["Logistic Regression"][0],
+model_path = model_dir / "pipeline.pkl"
+joblib.dump(lr_pipeline, model_path)
+
+metadata = {
+    "model": "LogisticRegression",
+    "threshold": float(selected_thresholds["Logistic Regression"][0]),
+    "features": X.columns.tolist()
 }
 
-model_path = model_dir / "pipeline.pkl"
+meta_path = model_dir / "meta.json"
 
-joblib.dump(model_artifact, model_path)
+with meta_path.open("w", encoding="utf-8") as file:
+    json.dump(metadata, file, indent=2)
 
-print(f"\nSaved model artifact to: {model_path}")
+print(f"\nSaved model pipeline to: {model_path}")
+print(f"Saved model metadata to: {meta_path}")

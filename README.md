@@ -193,3 +193,18 @@ Open a new terminal at the repository root (or return to the root directory usin
 ```bash
 python src/train.py
 ```
+
+## Testing
+
+Unit tests use a small synthetic DataFrame fixture and cover:
+- Preprocessing output shape.
+- Absence of NaN values after preprocessing.
+- Binary target labels (0 and 1).
+
+A synthetic fixture keeps unit tests independent of the full Kaggle dataset, allowing CI to run tests without downloading external data.
+
+Run tests from the project root:
+
+```bash
+python -m pytest -v
+```
